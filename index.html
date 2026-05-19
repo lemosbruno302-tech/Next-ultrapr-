@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Next Gerenciador Pró</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@700&family=Rajdhani:wght@500&display=swap');
+
+        :root {
+            --bg: #f0f2f5; --text: #1c1e21; --card: #ffffff; --accent: #007bff;
+            --neon: #007bff; --header: linear-gradient(135deg, #0f0c29, #302b63);
+            --status-ok: #2ecc71; --status-alert: #f39c12; --status-danger: #e74c3c;
+            --finance-green: #27ae60; --finance-blue: #3498db;
+        }
+        body.theme-dark { --bg: #0b0e14; --text: #e4e6eb; --card: #1c1f26; --accent: #00d2ff; --neon: #00d2ff; --header: linear-gradient(135deg, #000, #1a1a2e); }
+        body.theme-neon { --bg: #0d0221; --text: #fff; --card: #240b36; --accent: #ff00ff; --neon: #ff00ff; --header: linear-gradient(135deg, #240b36, #c31432); }
+        body.theme-matrix { --bg: #000; --text: #00ff41; --card: #050505; --accent: #00ff41; --neon: #00ff41; --header: linear-gradient(180deg, #000, #003b00); }
+
+        body, input, textarea, button, select { background-color: var(--bg); color: var(--text); font-family: 'Rajdhani', sans-serif; font-weight: bold; transition: 0.3s; margin: 0; }
+        
+        .header-next { display: flex; justify-content: space-between; align-items: center; padding: 15px; background: var(--header); color: white; border-bottom: 2px solid var(--neon); position: sticky; top: 0; z-index: 999; }
+        .title-next { font-family: 'Orbitron', sans-serif; font-size: 1.1rem; background: linear-gradient(to right, #fff, var(--neon)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; text-transform: uppercase; letter-spacing: 1px; }
+
+        .status-bar { display: flex; gap: 5px; padding: 10px; flex-wrap: wrap; }
+        .status-item { flex:1; padding: 8px 2px; border-radius: 8px; text-align: center; font-size: 9px; color: white; background: #222; border: 1px solid #444; cursor: pointer; min-width: 90px; }
+        .status-item span { display: block; font-size: 14px; font-weight: 900; }
+
+        #client-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px; }
+        .card { background: var(--card); padding: 10px; border-radius: 12px; border: 1px solid rgba(128,128,128,0.2); position: relative; }
+        .border-green { border-left: 6px solid var(--status-ok); }
+        .border-red { border-left: 6px solid var(--status-danger); }
+        .border-orange { border-left: 6px solid var(--status-alert); }
+        
+        .btn-renovar { width: 100%; background: var(--status-ok); color: white; border: none; padding: 10px; border-radius: 6px; font-size: 10px; cursor: pointer; margin-top: 8px; font-weight: bold; }
+        .btn-finance { background: var(--finance-green); color: white; }
+        .zap-box { display: flex; gap: 4px; margin-top: 8px; }
+        .btn-zap { flex: 1; text-align: center; padding: 8px 0; border-radius: 5px; text-decoration: none; font-size: 14px; color: #fff; display: flex; align-items: center; justify-content: center; }
+        .z-dados { background: #3498db; } .z-cob { background: #f39c12; } .z-ok { background: #2ecc71; }
+
+        .input-next, .select-next { width: 100%; padding: 10px; margin-bottom: 8px; border-radius: 8px; border: 1px solid #444; background: var(--bg); color: var(--text); box-sizing: border-box; font-size: 13px; }
+        .modal-overlay { display: none; position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.85); z-index: 10000; backdrop-filter: blur(5px); }
+        .modal { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: var(--card); padding: 20px; border-radius: 15px; width: 90%; max-width: 400px; border: 2px solid var(--neon); max-height: 92vh; overflow-y: auto; }
+
+        .info-credenciais { background: rgba(128,128,128,0.1); padding: 5px; border-radius: 5px; margin-top: 5px; font-size: 10px; }
+        .label-c { color: var(--neon); font-size: 8px; text-transform: uppercase; margin-right: 3px; }
+        .valor { font-size: 13px; font-weight: 900; color: var(--finance-green); margin-top: 4px; }
+
+        .dropdown-menu { display: none; position: absolute; top: 55px; right: 10px; background: var(--card); border-radius: 8px; z-index: 9999; width: 220px; border: 2px solid var(--neon); }
+        .dropdown-item { padding: 12px; border-bottom: 1px solid rgba(128,128,128,0.1); cursor: pointer; font-size: 12px; }
+    </style>
+</head>
+<body onclick="fecharMenu()" class="theme-dark">
+
+    <header class="header-next">
+        <div><span class="title-next">Next Gerenciador Pró</span></div>
+        <div onclick="toggleMenu(event)" style="cursor:pointer; font-size: 24px;">⋮</div>
+        <div id="mainMenu" class="dropdown-menu">
+            <div class="dropdown-item" onclick="setTheme('')">☀️ CLARO</div>
+            <div class="dropdown-item" onclick="setTheme('theme-dark')">🌙 ESCURO</div>
+            <div class="dropdown-item" onclick="setTheme('theme-neon')">🌈 NEON</div>
+            <div class="dropdown-item" onclick="setTheme('theme-matrix')">📟 MATRIX</div>
+            <div class="dropdown-item" onclick="abrirModalNotas()">✏️ GESTÃO DE NOTAS</div>
+            <div class="dropdown-item" onclick="abrirFinanceiro()">💰 FINANCEIRO</div>
+            <div class="dropdown-item" onclick="exportarBackup()">💾 BACKUP</div>
+        </div>
+    </header>
+
+    <div class="status-bar">
+        <div class="status-item active" id="filter-all" onclick="setFiltro('all')">TOTAL <span id="dash-total">0</span></div>
+        <div class="status-item" id="filter-venc" onclick="setFiltro('venc')" style="color:var(--status-danger)">VENCIDOS <span id="dash-venc">0</span></div>
+        <div class="status-item" id="filter-7d" onclick="setFiltro('7dias')" style="color:var(--status-alert)">7 DIAS <span id="dash-7d">0</span></div>
+    </div>
+
+    <div style="padding: 10px; background:var(--card); margin:10px; border-radius:12px; font-size:13px;">
+        <strong>💰 Resumo Financeiro</strong><br>
+        <span id="resumo-financeiro">Carregando...</span>
+    </div>
+
+    <div style="padding: 10px;">
+        <input type="text" id="campoBusca" oninput="render()" class="input-next" placeholder="🔍 BUSCAR CLIENTE OU SERVIDOR...">
+        <button class="btn-renovar" onclick="abrirNovo()" style="background: var(--accent); font-size: 13px; margin-top:0; height: 45px;">+ NOVO CLIENTE</button>
+    </div>
+
+    <div id="client-grid"></div>
+
+    <!-- MODAL CLIENTE -->
+    <div id="overlayCliente" class="modal-overlay">
+        <div class="modal">
+            <h3 style="text-align:center; color:var(--neon);">CADASTRO</h3>
+            <input type="text" id="inputM3U" class="input-next" style="border: 1px dashed var(--neon);" placeholder="🔗 IMPORTAR LINK M3U..." oninput="puxarM3U()">
+            <hr style="opacity: 0.2; margin: 10px 0;">
+            <input type="text" id="cliNome" class="input-next" placeholder="NOME DO CLIENTE">
+            <select id="cliServSelect" class="select-next" onchange="checkManualServ()">
+                <option value="UNITV">UNITV</option>
+                <option value="BLINDER">BLINDER</option>
+                <option value="STARPLAY">STARPLAY</option>
+                <option value="MANUAL">OUTRO (DIGITAR MANUAL)</option>
+            </select>
+            <input type="text" id="cliServManual" class="input-next" style="display:none;" placeholder="QUAL O SERVIDOR?">
+            <input type="text" id="cliLogin" class="input-next" placeholder="LOGIN">
+            <input type="text" id="cliSenha" class="input-next" placeholder="SENHA">
+            <input type="number" id="cliValor" class="input-next" placeholder="VALOR MENSAL (R$)" step="0.01">
+            <label style="font-size: 10px; color: var(--neon);">VENCIMENTO:</label>
+            <input type="date" id="cliVenc" class="input-next">
+            <input type="hidden" id="editId">
+            <button class="btn-renovar" onclick="salvarCliente()">SALVAR</button>
+            <button onclick="fecharModais()" style="width:100%; background:none; border:none; color:gray; margin-top:10px; cursor:pointer;">CANCELAR</button>
+        </div>
+    </div>
+
+    <!-- MODAL FINANCEIRO -->
+    <div id="overlayFinanceiro" class="modal-overlay">
+        <div class="modal">
+            <h3 style="text-align:center; color:var(--neon);">💰 FINANCEIRO</h3>
+            <div id="finance-detail" style="margin:15px 0; line-height:1.6;"></div>
+            <button onclick="fecharModais()" style="width:100%; padding:12px; background:var(--card); border:1px solid var(--neon); color:var(--neon);">FECHAR</button>
+        </div>
+    </div>
+
+    <!-- MODAL NOTAS (mantido) -->
+    <div id="overlayNotas" class="modal-overlay">
+        <div class="modal">
+            <h3 style="text-align: center; color: var(--neon);">NOTAS RÁPIDAS</h3>
+            <input type="text" id="notaTitulo" class="input-next" placeholder="TÍTULO DA NOTA">
+            <textarea id="notaTexto" class="input-next" style="height: 80px;" placeholder="DESCRIÇÃO..."></textarea>
+            <button class="btn-renovar" onclick="salvarNotaIndividual()">SALVAR NOTA</button>
+            <div id="listaNotasContainer" style="margin-top:15px; max-height: 250px; overflow-y: auto;"></div>
+            <button onclick="fecharModais()" style="width:100%; background:none; border:none; margin-top:10px; color:gray;">FECHAR</button>
+        </div>
+    </div>
+
+    <script>
+        let clientes = JSON.parse(localStorage.getItem('next_data')) || [];
+        let notas = JSON.parse(localStorage.getItem('next_notas_list')) || [];
+        let filtroAtivo = 'all';
+
+        // ====================== FUNÇÕES FINANCEIRAS ======================
+        function calcularFinanceiro() {
+            let totalRecebido = 0;
+            let totalPendente = 0;
+            const hoje = new Date().setHours(0,0,0,0);
+
+            clientes.forEach(c => {
+                const venc = new Date(c.vencimento + 'T23:59:59');
+                const valor = parseFloat(c.valor) || 0;
+                
+                if (venc >= hoje) {
+                    totalRecebido += valor; // Considera como "a receber" até vencer
+                } else {
+                    totalPendente += valor;
+                }
+            });
+
+            return {
+                recebido: totalRecebido.toFixed(2),
+                pendente: totalPendente.toFixed(2),
+                totalClientes: clientes.length
+            };
+        }
+
+        function registrarPagamento(id) {
+            const c = clientes.find(x => x.id == id);
+            if (!c) return;
+            
+            const valor = parseFloat(c.valor) || 30;
+            if (confirm(`Registrar pagamento de R$ ${valor.toFixed(2)} para ${c.nome}?`)) {
+                if (!c.pagamentos) c.pagamentos = [];
+                
+                c.pagamentos.push({
+                    data: new Date().toISOString().split('T')[0],
+                    valor: valor
+                });
+
+                // Renova automaticamente +30 dias
+                renovarInteligente(id);
+                render();
+            }
+        }
+
+        function abrirFinanceiro() {
+            const stats = calcularFinanceiro();
+            let html = `<strong>Resumo Geral:</strong><br>`;
+            html += `✅ Recebido / a receber: <b>R$ ${stats.recebido}</b><br>`;
+            html += `⚠️ Pendente: <b style="color:#e74c3c">R$ ${stats.pendente}</b><br><br>`;
+
+            html += `<strong>Últimos Pagamentos:</strong><br>`;
+            let temPag = false;
+            clientes.forEach(c => {
+                if (c.pagamentos && c.pagamentos.length) {
+                    temPag = true;
+                    const ultimo = c.pagamentos[c.pagamentos.length-1];
+                    html += `<small>\( {c.nome} - R \) \( {ultimo.valor} ( \){ultimo.data})</small><br>`;
+                }
+            });
+            if (!temPag) html += `<small>Nenhum pagamento registrado ainda.</small>`;
+
+            document.getElementById('finance-detail').innerHTML = html;
+            document.getElementById('overlayFinanceiro').style.display = 'block';
+        }
+
+        // ====================== RESTO DO CÓDIGO (atualizado) ======================
+        function toggleMenu(e) { e.stopPropagation(); const m = document.getElementById('mainMenu'); m.style.display = (m.style.display === 'block') ? 'none' : 'block'; }
+        function fecharModais() { document.querySelectorAll('.modal-overlay').forEach(m => m.style.display = 'none'); }
+        function fecharMenu() { document.getElementById('mainMenu').style.display = 'none'; }
+        
+        function checkManualServ() {
+            const sel = document.getElementById('cliServSelect').value;
+            document.getElementById('cliServManual').style.display = (sel === 'MANUAL') ? 'block' : 'none';
+        }
+
+        function setFiltro(tipo) {
+            filtroAtivo = tipo;
+            document.querySelectorAll('.status-item').forEach(el => el.classList.remove('active'));
+            document.getElementById('filter-' + (tipo === '7dias' ? '7d' : tipo)).classList.add('active');
+            render();
+        }
+
+        function render() {
+            const grid = document.getElementById('client-grid');
+            const busca = document.getElementById('campoBusca').value.toLowerCase().trim();
+            const hoje = new Date().setHours(0,0,0,0);
+            grid.innerHTML = '';
+
+            const stats = calcularFinanceiro();
+            document.getElementById('dash-total').innerText = clientes.length;
+            document.getElementById('dash-venc').innerText = clientes.filter(c => new Date(c.vencimento + 'T23:59:59') < hoje).length;
+            document.getElementById('dash-7d').innerText = clientes.filter(c => {
+                const d = Math.ceil((new Date(c.vencimento + 'T23:59:59') - hoje) / 86400000);
+                return d > 0 && d <= 7;
+            }).length;
+
+            document.getElementById('resumo-financeiro').innerHTML = `
+                Recebido: <b style="color:var(--finance-green)">R$ ${stats.recebido}</b> | 
+                Pendente: <b style="color:#e74c3c">R$ ${stats.pendente}</b>
+            `;
+
+            const filtrados = clientes.filter(c => {
+                const matchBusca = (c.nome + ' ' + c.servidor).toLowerCase().includes(busca);
+                const dataVenc = new Date(c.vencimento + 'T23:59:59');
+                let matchFiltro = true;
+                if (filtroAtivo === 'venc') matchFiltro = dataVenc < hoje;
+                if (filtroAtivo === '7dias') {
+                    const diff = Math.ceil((dataVenc - hoje) / 86400000);
+                    matchFiltro = diff > 0 && diff <= 7;
+                }
+                return matchBusca && matchFiltro;
+            });
+
+            filtrados.forEach(c => {
+                const dVenc = new Date(c.vencimento + 'T23:59:59');
+                const dias = Math.ceil((dVenc - hoje) / 86400000);
+                let borda = dias <= 0 ? "border-red" : (dias <= 7 ? "border-orange" : "border-green");
+                
+                grid.innerHTML += `
+                    <div class="card ${borda}">
+                        <div style="position:absolute; top:5px; right:5px; cursor:pointer;" onclick="editarCliente(${c.id})">✏️</div>
+                        <div style="font-size:11px; color:var(--accent); font-weight:900;">${c.nome}</div>
+                        <div style="font-size:9px; opacity:0.7;">📶 ${c.servidor}</div>
+                        <div class="info-credenciais">
+                            <span class="label-c">L:</span>${c.login}<br>
+                            <span class="label-c">S:</span>${c.senha}
+                        </div>
+                        <div class="valor">R$ ${parseFloat(c.valor || 30).toFixed(2)}</div>
+                        <div style="font-size:11px; margin-top:5px;">📅 ${c.vencimento.split('-').reverse().join('/')}</div>
+                        
+                        <button class="btn-renovar" onclick="renovarInteligente(${c.id})">RENOVAR 30D</button>
+                        <button class="btn-renovar btn-finance" onclick="registrarPagamento(${c.id})" style="margin-top:5px;">💰 REGISTRAR PGTO</button>
+                        
+                        <div class="zap-box">
+                            <a href="#" onclick="zap(1,${c.id})" class="btn-zap z-dados">✉️</a>
+                            <a href="#" onclick="zap(2,${c.id})" class="btn-zap z-cob">💰</a>
+                            <a href="#" onclick="zap(3,${c.id})" class="btn-zap z-ok">✅</a>
+                        </div>
+                        <div onclick="excluir(${c.id})" style="color:red; font-size:7px; text-align:right; margin-top:8px; cursor:pointer; opacity:0.5">EXCLUIR</div>
+                    </div>`;
+            });
+        }
+
+        function renovarInteligente(id) {
+            const idx = clientes.findIndex(x => x.id == id);
+            const hoje = new Date();
+            let dataAtual = new Date(clientes[idx].vencimento + 'T12:00:00');
+            let base = (dataAtual < hoje) ? hoje : dataAtual;
+            base.setDate(base.getDate() + 30);
+            clientes[idx].vencimento = base.toISOString().split('T')[0];
+            localStorage.setItem('next_data', JSON.stringify(clientes));
+            render();
+        }
+
+        function puxarM3U() {
+            const url = document.getElementById('inputM3U').value;
+            const userMatch = url.match(/username=([^&]+)/);
+            const passMatch = url.match(/password=([^&]+)/);
+            if (userMatch) document.getElementById('cliLogin').value = userMatch[1];
+            if (passMatch) document.getElementById('cliSenha').value = passMatch[1];
+        }
+
+        function salvarCliente() {
+            const id = document.getElementById('editId').value;
+            const servBase = document.getElementById('cliServSelect').value;
+            const servidor = (servBase === 'MANUAL') ? document.getElementById('cliServManual').value : servBase;
+
+            const obj = {
+                id: id ? parseInt(id) : Date.now(),
+                nome: document.getElementById('cliNome').value.toUpperCase(),
+                servidor: servidor.toUpperCase(),
+                login: document.getElementById('cliLogin').value,
+                senha: document.getElementById('cliSenha').value,
+                valor: parseFloat(document.getElementById('cliValor').value) || 30,
+                vencimento: document.getElementById('cliVenc').value
+            };
+            if(!obj.nome || !obj.vencimento) return alert("Preencha os campos obrigatórios!");
+            if(id) { 
+                const idx = clientes.findIndex(x => x.id == id); 
+                clientes[idx] = {...clientes[idx], ...obj}; 
+            }
+            else { clientes.push(obj); }
+            localStorage.setItem('next_data', JSON.stringify(clientes));
+            fecharModais(); 
+            render();
+        }
+
+        function zap(tipo, id) {
+            const c = clientes.find(x => x.id == id);
+            const data = c.vencimento.split('-').reverse().join('/');
+            let msg = "";
+            if(tipo==1) msg = `*Olá, \( {c.nome}!*%0A%0AConforme solicitado, seguem seus dados de acesso:*%0A%0A👤 *Login:* \` \){c.login}\` %0A🔑 *Senha:* \`${c.senha}\` %0A📅 *Vencimento:* ${data}%0A🚀 *Servidor:* ${c.servidor}%0A%0A*Tenha uma excelente diversão!*`;
+            if(tipo==2) msg = `*AVISO DE VENCIMENTO*%0A%0AOlá, *\( {c.nome}*!%0AIdentificamos que seu acesso vence dia * \){data}*. Gostaria de renovar? 😊`;
+            if(tipo==3) msg = `*PAGAMENTO CONFIRMADO*%0A%0A*${c.nome}*, sua renovação foi concluída! Novo vencimento: ${data} ✅`;
+            window.open(`https://api.whatsapp.com/send?text=${msg}`);
+        }
+
+        function abrirModalNotas() { renderNotas(); document.getElementById('overlayNotas').style.display = 'block'; }
+        function salvarNotaIndividual() {
+            const t = document.getElementById('notaTitulo').value.toUpperCase();
+            const tx = document.getElementById('notaTexto').value;
+            if(!t) return alert("Dê um título para a nota.");
+            notas.push({id: Date.now(), titulo: t, texto: tx});
+            localStorage.setItem('next_notas_list', JSON.stringify(notas));
+            document.getElementById('notaTitulo').value = ""; document.getElementById('notaTexto').value = "";
+            renderNotas();
+        }
+        function renderNotas() {
+            const container = document.getElementById('listaNotasContainer'); container.innerHTML = '';
+            notas.forEach(n => {
+                container.innerHTML += `<div style="background:rgba(128,128,128,0.1); padding:10px; border-radius:8px; margin-bottom:8px; border-left: 3px solid var(--neon);">
+                    <span style="float:right; cursor:pointer; color:red;" onclick="removerNota(${n.id})">🗑️</span>
+                    <div style="color:var(--neon); font-size:12px; margin-bottom:3px;">${n.titulo}</div>
+                    <div style="font-size:11px; opacity:0.8; white-space: pre-wrap;">${n.texto}</div>
+                </div>`;
+            });
+        }
+        function removerNota(id) { 
+            if(confirm("Apagar nota?")) { 
+                notas = notas.filter(n => n.id != id); 
+                localStorage.setItem('next_notas_list', JSON.stringify(notas)); 
+                renderNotas(); 
+            } 
+        }
+
+        function editarCliente(id) {
+            const c = clientes.find(x => x.id == id);
+            document.getElementById('editId').value = c.id;
+            document.getElementById('cliNome').value = c.nome;
+            document.getElementById('cliLogin').value = c.login;
+            document.getElementById('cliSenha').value = c.senha;
+            document.getElementById('cliValor').value = c.valor || 30;
+            document.getElementById('cliVenc').value = c.vencimento;
+            document.getElementById('inputM3U').value = "";
+            const sel = document.getElementById('cliServSelect');
+            if(["UNITV", "BLINDER", "STARPLAY"].includes(c.servidor)) {
+                sel.value = c.servidor;
+                document.getElementById('cliServManual').style.display = 'none';
+            } else {
+                sel.value = "MANUAL";
+                document.getElementById('cliServManual').value = c.servidor;
+                document.getElementById('cliServManual').style.display = 'block';
+            }
+            document.getElementById('overlayCliente').style.display = 'block';
+        }
+
+        function abrirNovo() { 
+            document.getElementById('editId').value = ""; 
+            document.querySelectorAll('#overlayCliente input').forEach(i => i.value = "");
+            document.getElementById('cliServSelect').value = "UNITV";
+            document.getElementById('cliServManual').style.display = 'none';
+            document.getElementById('cliValor').value = "30";
+            document.getElementById('overlayCliente').style.display = 'block'; 
+        }
+
+        function excluir(id) { 
+            if(confirm("Apagar permanentemente?")) { 
+                clientes = clientes.filter(c => c.id != id); 
+                localStorage.setItem('next_data', JSON.stringify(clientes)); 
+                render(); 
+            } 
+        }
+        function setTheme(t) { document.body.className = t; localStorage.setItem('next_theme', t); fecharMenu(); }
+        function exportarBackup() { 
+            const a = document.createElement('a'); 
+            a.href = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(clientes)); 
+            a.download = "backup_next.json"; 
+            a.click(); 
+        }
+
+        window.onload = () => { 
+            render(); 
+            document.body.className = localStorage.getItem('next_theme') || 'theme-dark'; 
+        };
+    </script>
+</body>
+</html>
